@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upstox 3Y Smallcap Engine — Token Trigger</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      margin: 0;
+      padding: 2rem;
+    }
+    .card {
+      max-width: 580px;
+      margin: 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.1rem;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 0.35rem; }
+    p.sub { color: #94a3b8; font-size: 0.9rem; margin: 0; }
+    a.nav-btn {
+      display: inline-block;
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #60a5fa;
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    a.nav-btn:hover {
+      border-color: #60a5fa;
+      background: #172554;
+    }
+    label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-top: 0.9rem; margin-bottom: 0.35rem; }
+    input, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.9rem;
+    }
+    button {
+      margin-top: 1.25rem;
+      width: 100%;
+      padding: 0.75rem;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    .status {
+      margin-top: 1rem;
+      padding: 0.85rem;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header-row">
+      <div>
+        <h1>Upstox 3Y Smallcap Engine</h1>
+        <p class="sub">Dispatch your Upstox Access Token to run the 3Y test on GitHub Actions.</p>
+      </div>
+      <a class="nav-btn" href="ledger.html">Holdings &amp; Activity →</a>
+    </div>
+
+    <label for="owner">GitHub Owner</label>
+    <input id="owner" type="text" value="hathmic-beep" />
+
+    <label for="repo">Repository Name</label>
+    <input id="repo" type="text" value="smallcap.multibagger.3y-11DEC2026-upstox" />
+
+    <label for="workflow">Workflow File</label>
+    <input id="workflow" type="text" value="upstox_3y_smallcap_engine.yml" />
+
+    <label for="ghPat">GitHub Fine-Grained PAT (Actions: Read &amp; Write)</label>
+    <input id="ghPat" type="password" placeholder="github_pat_..." autocomplete="off" />
+
+    <label for="upstoxToken">Upstox Access Token</label>
+    <input id="upstoxToken" type="password" placeholder="Paste Upstox bearer token..." autocomplete="off" />
+
+    <label for="placeOrders">Sandbox Order Dispatch</label>
+    <select id="placeOrders">
+      <option value="false" selected>Dry Run Only (Paper Ledger Only)</option>
+      <option value="true">Send to Upstox V3 Sandbox Endpoint</option>
+    </select>
+
+    <button id="runBtn" type="button">Trigger 3Y Upstox Workflow</button>
+    <div id="status" class="status">Ready.</div>
+  </div>
+
+  <script>
+    const runBtn = document.getElementById("runBtn");
+    const statusBox = document.getElementById("status");
+
+    async function listRepoWorkflows(owner, repo, ghPat) {
+      const listUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows`;
+      const r = await fetch(listUrl, {
+        headers: {
+          "Accept": "application/vnd.github+json",
+          "Authorization": `Bearer ${ghPat}`,
+          "X-GitHub-Api-Version": "2026-03-10"
+        }
+      });
+      if (!r.ok) return null;
+      return r.json();
+    }
+
+    runBtn.addEventListener("click", async () => {
+      const owner = document.getElementById("owner").value.trim();
+      const repo = document.getElementById("repo").value.trim();
+      const workflow = document.getElementById("workflow").value.trim();
+      const ghPat = document.getElementById("ghPat").value.trim();
+      const upstoxToken = document.getElementById("upstoxToken").value.trim();
+      const placeOrders = document.getElementById("placeOrders").value;
+
+      if (!owner || !repo || !workflow || !ghPat || !upstoxToken) {
+        statusBox.textContent = "Please fill in Owner, Repo, Workflow, GitHub PAT, and Upstox Access Token.";
+        return;
+      }
+
+      statusBox.textContent = "Dispatching 3Y workflow...";
+      const dispatchUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
+
+      try {
+        const res = await fetch(dispatchUrl, {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${ghPat}`,
+            "X-GitHub-Api-Version": "2026-03-10",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            ref: "main",
+            inputs: {
+              upstox_access_token: upstoxToken,
+              place_sandbox_orders: placeOrders
+            }
+          })
+        });
+
+        if (res.status === 204) {
+          statusBox.innerHTML =
+            `Success (204): Workflow '${workflow}' dispatched on '${owner}/${repo}@main'.\n` +
+            `Once the Actions run finishes, open <a href="ledger.html" style="color:#60a5fa;">Holdings &amp; Activity →</a> to view the 3Y results.`;
+          return;
+        }
+
+        const errText = await res.text();
+        let diag = `Error (${res.status}):\n${errText}`;
+
+        if (res.status === 404) {
+          const wfList = await listRepoWorkflows(owner, repo, ghPat);
+          if (wfList && Array.isArray(wfList.workflows)) {
+            const names = wfList.workflows.map(w => `${w.name} (${w.path})`);
+            diag += `\n\nVisible workflows for this PAT on ${owner}/${repo}:\n` +
+                    (names.length ? names.join("\n") : "None found — check PAT repo selection & Actions: Read and write permission.");
+          } else {
+            diag += "\n\nCould not list workflows — verify PAT has access to 'smallcap.multibagger.3y-11DEC2026-upstox' and 'Actions: Read and write'.";
+          }
+        }
+        statusBox.textContent = diag;
+      } catch (err) {
+        statusBox.textContent = `Request failed: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
