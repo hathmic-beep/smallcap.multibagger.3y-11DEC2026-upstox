@@ -1,0 +1,1 @@
+# smallcap.multibagger.3y-11DEC2026-upstox
